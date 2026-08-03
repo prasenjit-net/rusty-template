@@ -52,7 +52,10 @@ fn serve_index(state: &SharedState, asset: rust_embed::EmbeddedFile) -> Response
     let html = html.replace("__DEFAULT_THEME__", &theme);
     (
         [
-            (header::CONTENT_TYPE, mime_guess::mime::TEXT_HTML_UTF_8.to_string()),
+            (
+                header::CONTENT_TYPE,
+                mime_guess::mime::TEXT_HTML_UTF_8.to_string(),
+            ),
             (header::CACHE_CONTROL, "no-cache".to_string()),
         ],
         html,

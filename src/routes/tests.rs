@@ -58,7 +58,10 @@ async fn body_json(response: axum::response::Response) -> Value {
 #[tokio::test]
 async fn health_reports_ok() {
     let app = test_app().await;
-    let res = app.oneshot(request(Method::GET, "/api/health")).await.unwrap();
+    let res = app
+        .oneshot(request(Method::GET, "/api/health"))
+        .await
+        .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_json(res).await;
     assert_eq!(body["status"], "ok");
@@ -67,7 +70,10 @@ async fn health_reports_ok() {
 #[tokio::test]
 async fn config_exposes_ui_section_camel_cased() {
     let app = test_app().await;
-    let res = app.oneshot(request(Method::GET, "/api/config")).await.unwrap();
+    let res = app
+        .oneshot(request(Method::GET, "/api/config"))
+        .await
+        .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_json(res).await;
     assert_eq!(body["ui"]["appName"], "Rusty Template");
@@ -78,7 +84,10 @@ async fn config_exposes_ui_section_camel_cased() {
 #[tokio::test]
 async fn tasks_seed_list_has_three_items() {
     let app = test_app().await;
-    let res = app.oneshot(request(Method::GET, "/api/tasks")).await.unwrap();
+    let res = app
+        .oneshot(request(Method::GET, "/api/tasks"))
+        .await
+        .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_json(res).await;
     assert_eq!(body.as_array().unwrap().len(), 3);
@@ -102,7 +111,10 @@ async fn create_task_then_list_reflects_it() {
     assert_eq!(created["title"], "Write tests");
     assert_eq!(created["done"], false);
 
-    let list = app.oneshot(request(Method::GET, "/api/tasks")).await.unwrap();
+    let list = app
+        .oneshot(request(Method::GET, "/api/tasks"))
+        .await
+        .unwrap();
     let body = body_json(list).await;
     assert_eq!(body.as_array().unwrap().len(), 4);
 }
@@ -156,7 +168,10 @@ async fn toggle_then_delete_existing_task() {
         .unwrap();
     assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
 
-    let list = app.oneshot(request(Method::GET, "/api/tasks")).await.unwrap();
+    let list = app
+        .oneshot(request(Method::GET, "/api/tasks"))
+        .await
+        .unwrap();
     let body = body_json(list).await;
     assert_eq!(body.as_array().unwrap().len(), 2);
 }

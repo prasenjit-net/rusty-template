@@ -1,5 +1,7 @@
 # rusty-template
 
+[![CI](https://github.com/prasenjit-net/rusty-template/actions/workflows/ci.yml/badge.svg)](https://github.com/prasenjit-net/rusty-template/actions/workflows/ci.yml)
+
 A **single-binary fullstack template**: an [Axum](https://github.com/tokio-rs/axum)
 REST + WebSocket backend with a React (Vite + TypeScript) SPA embedded straight
 into the executable. Build once, ship one file.
@@ -166,6 +168,31 @@ nav item in `components/Sidebar.tsx` (plus a title in `Topbar.tsx`).
 (one block per mode, registered as Tailwind colors via `@theme inline`).
 Change the accent or surfaces there; every `bg-surface` / `text-ink` /
 `bg-accent` utility picks the new values up in both light and dark mode.
+
+## Testing
+
+```sh
+cargo test                 # backend: unit + full HTTP router integration tests
+cd ui && npm test          # frontend: Vitest + Testing Library
+```
+
+`cargo clippy --all-targets -- -D warnings` and `cargo fmt --all -- --check` are
+also run in CI.
+
+## CI & releases
+
+- **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every
+  pull request: frontend test + build, `cargo fmt`/`clippy`, and `cargo test` +
+  `cargo build --release` on Linux, macOS, and Windows.
+- **Release** (`.github/workflows/release.yml`) is manual
+  (Actions → Release → Run workflow) and takes a `bump` input of `patch`,
+  `minor`, or `major`. It re-runs the test suite, bumps `Cargo.toml` (the
+  source of `CARGO_PKG_VERSION`, shown at `/api/health`, `/api/config`, and
+  `--version`) and `ui/package.json` to match, commits and tags
+  `vX.Y.Z` on `main`, then builds and publishes binaries for Linux
+  (x86_64), macOS (Intel + Apple Silicon), and Windows (x86_64) as a
+  GitHub Release, each archive bundling the binary with `README.md`,
+  `LICENSE`, and a starter `config.toml`.
 
 ## License
 

@@ -116,7 +116,10 @@ mod tests {
         assert_eq!(config.logging.level, "debug");
         assert_eq!(config.logging.access_log, Some(PathBuf::from("access.log")));
         assert_eq!(config.ui.app_name, "Test App");
-        assert_eq!(config.ui.repo_url.as_deref(), Some("https://example.com/repo"));
+        assert_eq!(
+            config.ui.repo_url.as_deref(),
+            Some("https://example.com/repo")
+        );
     }
 
     #[test]
@@ -132,7 +135,10 @@ mod tests {
     fn unknown_fields_are_rejected() {
         let toml = "[server]\nport = 1234\ntypo_field = true\n";
         let result: Result<AppConfig, _> = toml::from_str(toml);
-        assert!(result.is_err(), "deny_unknown_fields should reject typo_field");
+        assert!(
+            result.is_err(),
+            "deny_unknown_fields should reject typo_field"
+        );
     }
 
     #[test]

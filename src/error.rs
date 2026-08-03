@@ -135,7 +135,10 @@ mod tests {
 
     #[tokio::test]
     async fn config_errors_are_masked_so_file_paths_never_reach_the_client() {
-        let body = body_json(AppError::Config("invalid config /home/alice/config.toml".into())).await;
+        let body = body_json(AppError::Config(
+            "invalid config /home/alice/config.toml".into(),
+        ))
+        .await;
         assert_eq!(body["error"]["code"], "CONFIG_ERROR");
         let message = body["error"]["message"].as_str().unwrap();
         assert_eq!(message, "an internal error occurred");

@@ -70,7 +70,9 @@ pub async fn delete_task(
 pub async fn error_demo(Query(params): Query<HashMap<String, String>>) -> AppResult<Json<Value>> {
     let kind = params.get("kind").map(String::as_str).unwrap_or("internal");
     Err(match kind {
-        "bad-request" => AppError::BadRequest("the request payload failed validation (demo)".into()),
+        "bad-request" => {
+            AppError::BadRequest("the request payload failed validation (demo)".into())
+        }
         "not-found" => AppError::NotFound("the demo resource does not exist (demo)".into()),
         _ => AppError::Internal("something exploded deep inside the server (demo)".into()),
     })

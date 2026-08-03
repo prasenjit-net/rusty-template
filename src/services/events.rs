@@ -12,9 +12,14 @@ use crate::services::metrics::MetricsSnapshot;
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Event {
     #[serde(rename_all = "camelCase")]
-    Hello { message: String, timestamp_ms: i64 },
+    Hello {
+        message: String,
+        timestamp_ms: i64,
+    },
 
-    Metrics { data: MetricsSnapshot },
+    Metrics {
+        data: MetricsSnapshot,
+    },
 
     #[serde(rename_all = "camelCase")]
     Activity {

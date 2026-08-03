@@ -15,7 +15,10 @@ pub async fn handler(ws: WebSocketUpgrade, State(state): State<SharedState>) -> 
 
 async fn serve(mut socket: WebSocket, state: SharedState) {
     let online = state.ws_clients.fetch_add(1, Ordering::Relaxed) + 1;
-    state.activity("socket", format!("WebSocket client connected ({online} online)"));
+    state.activity(
+        "socket",
+        format!("WebSocket client connected ({online} online)"),
+    );
 
     stream(&mut socket, &state).await;
 
@@ -43,7 +46,10 @@ async fn stream(socket: &mut WebSocket, state: &SharedState) {
 
     // Seed the dashboard immediately instead of waiting for the next tick.
     if let Some(snapshot) = state.latest_metrics.read().await.clone() {
-        if send(socket, &Event::Metrics { data: snapshot }).await.is_err() {
+        if send(socket, &Event::Metrics { data: snapshot })
+            .await
+            .is_err()
+        {
             return;
         }
     }
