@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="Single-binary fullstack starter: Rust + React" />
+    <title>Rusty Template</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the
+      // wrong mode. The React ThemeProvider takes over after hydration.
+      (function () {
+        var mode = "auto";
+        try {
+          mode = localStorage.getItem("rt-theme") || "auto";
+        } catch (e) {
+          /* storage unavailable */
+        }
+        var dark =
+          mode === "dark" ||
+          (mode !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
