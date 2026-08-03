@@ -1,5 +1,5 @@
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { NavLink } from "react-router-dom";
 import { useConfig } from "../context/ConfigContext";
 import {
   IconDashboard,
@@ -11,14 +11,13 @@ import {
 import Logo from "./Logo";
 
 interface NavItem {
-  to: string;
+  to: "/" | "/components" | "/settings";
   label: string;
   icon: ReactElement;
-  end?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: <IconDashboard size={20} />, end: true },
+  { to: "/", label: "Dashboard", icon: <IconDashboard size={20} /> },
   { to: "/components", label: "Components", icon: <IconLayers size={20} /> },
   { to: "/settings", label: "Settings", icon: <IconSliders size={20} /> },
 ];
@@ -33,11 +32,12 @@ interface SidebarProps {
 
 export default function Sidebar({ collapsed, open, onClose }: SidebarProps) {
   const config = useConfig();
+  const { pathname } = useLocation();
 
   // On mobile the drawer always shows labels; `md:hidden` only kicks in
   // for the collapsed desktop rail.
   const labelCls = collapsed ? "md:hidden" : "";
-  const itemCls = ({ isActive }: { isActive: boolean }) =>
+  const itemCls = (isActive: boolean) =>
     [
       "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
       collapsed ? "md:justify-center md:px-0" : "",
@@ -74,16 +74,15 @@ export default function Sidebar({ collapsed, open, onClose }: SidebarProps) {
 
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2.5">
         {NAV.map((item) => (
-          <NavLink
+          <Link
             key={item.to}
             to={item.to}
-            end={item.end}
             title={collapsed ? item.label : undefined}
-            className={itemCls}
+            className={itemCls(pathname === item.to)}
           >
             <span className="inline-flex shrink-0">{item.icon}</span>
             <span className={labelCls}>{item.label}</span>
-          </NavLink>
+          </Link>
         ))}
       </nav>
 

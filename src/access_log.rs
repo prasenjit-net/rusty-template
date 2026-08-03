@@ -61,7 +61,7 @@ pub async fn record(
 ) -> Response {
     let started = Instant::now();
     let method = req.method().clone();
-    let uri = req.uri().clone();
+    let uri = escape_log_field(&req.uri().to_string());
     let version = req.version();
 
     let response = next.run(req).await;
@@ -77,4 +77,46 @@ pub async fn record(
     state.access_log.write_line(&line).await;
 
     response
+}
+
+/// Escapes `"` and control characters in an attacker-controlled field
+/// (here, the request URI) before it goes into the quoted CLF-style log
+/// line — otherwise a crafted path could inject a literal quote or a
+/// newline and forge extra log fields/lines.
+fn escape_log_field(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if c.is_control() => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape_log_field;
+
+    #[test]
+    fn passes_through_ordinary_paths() {
+        assert_eq!(escape_log_field("/api/tasks?x=1"), "/api/tasks?x=1");
+    }
+
+    #[test]
+    fn escapes_quotes_so_the_field_cannot_be_broken_out_of() {
+        assert_eq!(escape_log_field("/x\"injected"), "/x\\\"injected");
+    }
+
+    #[test]
+    fn escapes_control_characters_so_lines_cannot_be_forged() {
+        assert_eq!(escape_log_field("/x\r\nFAKE LINE"), "/x\\x0d\\x0aFAKE LINE");
+    }
+
+    #[test]
+    fn escapes_backslash_itself() {
+        assert_eq!(escape_log_field("/x\\y"), "/x\\\\y");
+    }
 }

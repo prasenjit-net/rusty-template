@@ -899,6 +899,7 @@ dependencies = [
  "axum",
  "chrono",
  "clap",
+ "http-body-util",
  "mime_guess",
  "rand 0.8.7",
  "rust-embed",
@@ -907,6 +908,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "toml",
+ "tower",
  "tracing",
  "tracing-subscriber",
 ]

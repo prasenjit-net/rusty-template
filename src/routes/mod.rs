@@ -1,4 +1,6 @@
 pub mod api;
+#[cfg(test)]
+mod tests;
 pub mod ws;
 
 use axum::middleware::from_fn_with_state;

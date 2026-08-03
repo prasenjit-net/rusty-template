@@ -14,4 +14,12 @@ export default defineConfig({
       "/ws": { target: "ws://127.0.0.1:8080", ws: true },
     },
   },
+  test: {
+    environment: "jsdom",
+    environmentOptions: {
+      jsdom: { url: "http://localhost:3000/" },
+    },
+    setupFiles: ["./src/test/setup.ts"],
+    globals: true,
+  },
 });

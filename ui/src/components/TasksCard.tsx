@@ -1,55 +1,78 @@
-// The example REST service end to end: list/create/toggle/delete against
-// /api/tasks. Submitting an empty title intentionally reaches the server,
-// which rejects it with a 400 — demonstrating the error-bubble pipeline.
-import { useEffect, useState, type FormEvent } from "react";
+// The example REST service end to end, via TanStack Query: a useQuery
+// list plus useMutation create/toggle/delete, each patching the ["tasks"]
+// cache directly on success (no full refetch). Submitting an empty title
+// intentionally reaches the server, which rejects it with a 400 —
+// demonstrating the error-bubble pipeline.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useToast } from "../context/ToastContext";
 import { api, type Task } from "../lib/api";
 import { IconCheck, IconPlus, IconTrash } from "../icons";
 
 export default function TasksCard() {
   const { push, notifyError } = useToast();
-  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
+
+  const tasksQuery = useQuery({ queryKey: ["tasks"], queryFn: api.listTasks });
 
   useEffect(() => {
-    api.listTasks().then(setTasks).catch(notifyError);
-  }, [notifyError]);
+    // Deliberately keyed on isError alone: a toast should fire once per
+    // error transition, not once per render of the same error.
+    if (tasksQuery.isError) notifyError(tasksQuery.error);
+  }, [tasksQuery.isError, tasksQuery.error, notifyError]);
 
-  const add = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      const task = await api.createTask(title);
-      setTasks((current) => [task, ...(current ?? [])]);
+  const createMutation = useMutation({
+    mutationFn: api.createTask,
+    onSuccess: (task) => {
+      queryClient.setQueryData<Task[]>(["tasks"], (current) => [task, ...(current ?? [])]);
       setTitle("");
-    } catch (error) {
-      notifyError(error);
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+    onError: notifyError,
+  });
 
-  const toggle = async (id: number) => {
-    try {
-      const updated = await api.toggleTask(id);
-      setTasks((current) =>
-        (current ?? []).map((task) => (task.id === id ? updated : task)),
+  const toggleMutation = useMutation({
+    mutationFn: api.toggleTask,
+    onSuccess: (updated) => {
+      queryClient.setQueryData<Task[]>(["tasks"], (current) =>
+        (current ?? []).map((task) => (task.id === updated.id ? updated : task)),
       );
-    } catch (error) {
-      notifyError(error);
-    }
+    },
+    onError: notifyError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: api.deleteTask,
+    onSuccess: (_result, id) => {
+      queryClient.setQueryData<Task[]>(["tasks"], (current) =>
+        (current ?? []).filter((task) => task.id !== id),
+      );
+      push("info", "Task deleted");
+    },
+    onError: notifyError,
+  });
+
+  // useMutation happily queues concurrent calls, and the submit button's
+  // `disabled` attribute doesn't stop a second Enter-key submit while the
+  // first request is in flight — so this needs its own guard. A ref
+  // (mutated synchronously, the instant mutate() is called) rather than
+  // `createMutation.isPending`: that flag is updated through React's
+  // regular render cycle, so two submits arriving back-to-back in the
+  // same tick can both read it as `false` before either commits.
+  const submitting = useRef(false);
+
+  const add = (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    createMutation.mutate(title, {
+      onSettled: () => {
+        submitting.current = false;
+      },
+    });
   };
 
-  const remove = async (id: number) => {
-    try {
-      await api.deleteTask(id);
-      setTasks((current) => (current ?? []).filter((task) => task.id !== id));
-      push("info", "Task deleted");
-    } catch (error) {
-      notifyError(error);
-    }
-  };
+  const tasks = tasksQuery.data;
 
   return (
     <section className="card">
@@ -64,16 +87,20 @@ export default function TasksCard() {
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <button className="btn btn-primary" disabled={busy} type="submit">
+        <button className="btn btn-primary" disabled={createMutation.isPending} type="submit">
           <IconPlus size={16} /> Add
         </button>
       </form>
-      {tasks === null ? (
-        <div className="flex flex-col gap-3 py-2">
-          <div className="skeleton" />
-          <div className="skeleton" />
-          <div className="skeleton" />
-        </div>
+      {tasks === undefined ? (
+        tasksQuery.isError ? (
+          <p className="py-2 text-[0.86rem] text-err">Could not load tasks.</p>
+        ) : (
+          <div className="flex flex-col gap-3 py-2">
+            <div className="skeleton" />
+            <div className="skeleton" />
+            <div className="skeleton" />
+          </div>
+        )
       ) : tasks.length === 0 ? (
         <p className="py-2 text-[0.86rem] text-ink-faint">No tasks yet — add one above.</p>
       ) : (
@@ -89,7 +116,7 @@ export default function TasksCard() {
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line-strong text-transparent hover:border-accent"
                 }`}
-                onClick={() => toggle(task.id)}
+                onClick={() => toggleMutation.mutate(task.id)}
                 aria-label={task.done ? "Reopen task" : "Complete task"}
               >
                 {task.done ? <IconCheck size={13} /> : null}
@@ -103,7 +130,7 @@ export default function TasksCard() {
               </span>
               <button
                 className="icon-btn danger"
-                onClick={() => remove(task.id)}
+                onClick={() => deleteMutation.mutate(task.id)}
                 aria-label="Delete task"
               >
                 <IconTrash size={16} />

@@ -95,3 +95,89 @@ impl TaskStore {
         Ok(items.remove(index))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn seeds_three_tasks_with_the_first_done() {
+        let store = TaskStore::with_examples();
+        let tasks = store.list().await;
+        assert_eq!(tasks.len(), 3);
+        assert!(tasks[0].done);
+        assert!(!tasks[1].done);
+    }
+
+    #[tokio::test]
+    async fn create_trims_whitespace_and_prepends() {
+        let store = TaskStore::with_examples();
+        let task = store.create("  Write more tests  ").await.unwrap();
+        assert_eq!(task.title, "Write more tests");
+        assert!(!task.done);
+
+        let tasks = store.list().await;
+        assert_eq!(tasks.len(), 4);
+        assert_eq!(tasks[0].id, task.id, "newest task should be listed first");
+    }
+
+    #[tokio::test]
+    async fn create_rejects_empty_or_whitespace_only_title() {
+        let store = TaskStore::with_examples();
+        let err = store.create("   ").await.unwrap_err();
+        assert!(matches!(err, AppError::BadRequest(_)));
+    }
+
+    #[tokio::test]
+    async fn create_rejects_titles_over_120_chars() {
+        let store = TaskStore::with_examples();
+        let long_title = "x".repeat(121);
+        let err = store.create(&long_title).await.unwrap_err();
+        assert!(matches!(err, AppError::BadRequest(_)));
+
+        // Exactly 120 is still allowed.
+        let ok_title = "x".repeat(120);
+        assert!(store.create(&ok_title).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn ids_never_repeat_even_after_deletion() {
+        let store = TaskStore::with_examples();
+        let first = store.create("first").await.unwrap();
+        store.delete(first.id).await.unwrap();
+        let second = store.create("second").await.unwrap();
+        assert_ne!(first.id, second.id);
+    }
+
+    #[tokio::test]
+    async fn toggle_flips_done_and_round_trips() {
+        let store = TaskStore::with_examples();
+        let before = store.list().await[1].done; // seed task 2 starts false
+        let toggled = store.toggle(2).await.unwrap();
+        assert_eq!(toggled.done, !before);
+        let toggled_back = store.toggle(2).await.unwrap();
+        assert_eq!(toggled_back.done, before);
+    }
+
+    #[tokio::test]
+    async fn toggle_and_delete_unknown_id_are_not_found() {
+        let store = TaskStore::with_examples();
+        assert!(matches!(
+            store.toggle(9999).await.unwrap_err(),
+            AppError::NotFound(_)
+        ));
+        assert!(matches!(
+            store.delete(9999).await.unwrap_err(),
+            AppError::NotFound(_)
+        ));
+    }
+
+    #[tokio::test]
+    async fn delete_removes_exactly_that_task() {
+        let store = TaskStore::with_examples();
+        store.delete(2).await.unwrap();
+        let tasks = store.list().await;
+        assert_eq!(tasks.len(), 2);
+        assert!(tasks.iter().all(|t| t.id != 2));
+    }
+}

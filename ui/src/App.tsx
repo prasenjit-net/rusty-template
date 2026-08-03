@@ -1,36 +1,33 @@
-import { Route, Routes } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { RouterProvider } from "@tanstack/react-router";
 import ErrorBoundary from "./components/ErrorBoundary";
-import Layout from "./components/Layout";
 import { ConfigProvider } from "./context/ConfigContext";
 import { LiveProvider } from "./context/LiveContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
-import ComponentsPage from "./pages/Components";
-import DashboardPage from "./pages/Dashboard";
-import NotFoundPage from "./pages/NotFound";
-import SettingsPage from "./pages/Settings";
+import { queryClient } from "./lib/queryClient";
+import { router } from "./router";
 
-// Provider order matters: toasts have no dependencies, config gates the
-// rest of the app (splash screen until loaded), the theme reads the
-// server default, and the live socket reports problems via toasts.
+// Provider order matters: toasts have no dependencies; the query client
+// backs ConfigProvider's own useQuery (and every other data hook in the
+// app), so it sits above; config gates the rest of the app (splash screen
+// until loaded); the theme reads the server default; the live socket
+// reports problems via toasts.
 export default function App() {
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <ConfigProvider>
-          <ThemeProvider>
-            <LiveProvider>
-              <Routes>
-                <Route element={<Layout />}>
-                  <Route index element={<DashboardPage />} />
-                  <Route path="/components" element={<ComponentsPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
-              </Routes>
-            </LiveProvider>
-          </ThemeProvider>
-        </ConfigProvider>
+        <QueryClientProvider client={queryClient}>
+          <ConfigProvider>
+            <ThemeProvider>
+              <LiveProvider>
+                <RouterProvider router={router} />
+              </LiveProvider>
+            </ThemeProvider>
+          </ConfigProvider>
+          <ReactQueryDevtools initialIsOpen={false} />
+        </QueryClientProvider>
       </ToastProvider>
     </ErrorBoundary>
   );

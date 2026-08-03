@@ -2,8 +2,8 @@
 //   desktop (≥768px) — toggles the sidebar between expanded (icon + text)
 //                      and collapsed (icon-only rail); choice is persisted
 //   mobile  (<768px) — opens the sidebar as an overlay drawer
+import { Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 

@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { useConfig } from "../context/ConfigContext";
 import { useLive } from "../context/LiveContext";
@@ -28,12 +29,11 @@ export default function SettingsPage() {
   const { status, metrics } = useLive();
   const { push, notifyError } = useToast();
 
-  const checkHealth = () => {
-    api
-      .health()
-      .then((health) => push("success", `Server is ${health.status} — v${health.version}`))
-      .catch(notifyError);
-  };
+  const healthCheck = useMutation({
+    mutationFn: api.health,
+    onSuccess: (health) => push("success", `Server is ${health.status} — v${health.version}`),
+    onError: notifyError,
+  });
 
   return (
     <div className="flex max-w-[720px] flex-col gap-4">
@@ -109,7 +109,11 @@ export default function SettingsPage() {
             {metrics ? formatUptime(metrics.uptimeSecs) : "—"}
           </ConfigRow>
         </dl>
-        <button className="btn btn-secondary" onClick={checkHealth}>
+        <button
+          className="btn btn-secondary"
+          onClick={() => healthCheck.mutate()}
+          disabled={healthCheck.isPending}
+        >
           <IconServer size={16} /> Check server health
         </button>
       </section>

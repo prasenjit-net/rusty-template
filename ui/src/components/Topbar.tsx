@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@tanstack/react-router";
 import { IconMenu } from "../icons";
 import ConnectionBadge from "./ConnectionBadge";
 import ThemeToggle from "./ThemeToggle";
