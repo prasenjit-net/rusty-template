@@ -184,15 +184,34 @@ also run in CI.
 - **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every
   pull request: frontend test + build, `cargo fmt`/`clippy`, and `cargo test` +
   `cargo build --release` on Linux, macOS, and Windows.
-- **Release** (`.github/workflows/release.yml`) is manual
-  (Actions → Release → Run workflow) and takes a `bump` input of `patch`,
-  `minor`, or `major`. It re-runs the test suite, bumps `Cargo.toml` (the
-  source of `CARGO_PKG_VERSION`, shown at `/api/health`, `/api/config`, and
-  `--version`) and `ui/package.json` to match, commits and tags
-  `vX.Y.Z` on `main`, then builds and publishes binaries for Linux
-  (x86_64), macOS (Intel + Apple Silicon), and Windows (x86_64) as a
-  GitHub Release, each archive bundling the binary with `README.md`,
-  `LICENSE`, and a starter `config.toml`.
+- **Prepare Release** (`.github/workflows/release.yml`) is manual
+  (Actions -> Prepare Release -> Run workflow, from `main`) and takes a `bump`
+  input of `patch`, `minor`, or `major`. It updates `Cargo.toml`, `Cargo.lock`,
+  `ui/package.json`, and `ui/package-lock.json`, then opens a `release/vX.Y.Z`
+  pull request labeled `release`. The workflow fails before making changes if
+  the release token is missing, the release branch already exists, the tag
+  already exists, or a release PR for that version is already open.
+- **Publish Release** (`.github/workflows/publish-release.yml`) runs on pushes
+  to `main`, but publishes only when the pushed commit is the merged commit of a
+  PR targeting `main` from a `release/` branch with the `release` label. It
+  validates that all version files agree, builds binaries from the exact merge
+  SHA, creates an annotated `vX.Y.Z` tag for that SHA, and creates or updates
+  the GitHub Release. Reruns are safe when the existing tag already points to
+  the same SHA; a tag pointing anywhere else fails the workflow. No release
+  workflow commits directly to protected `main`.
+
+### Release bot token
+
+Create a repository secret named `RELEASE_BOT_TOKEN` for the Prepare Release
+workflow. Use either a fine-grained personal access token or a GitHub App token
+scoped only to this repository, with these repository permissions:
+
+- Contents: read/write
+- Pull requests: read/write
+- Issues: read/write
+
+The token is used only to push the `release/vX.Y.Z` branch, create the release
+PR, and apply the `release` label.
 
 ## License
 
